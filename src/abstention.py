@@ -22,6 +22,25 @@ def three_way(p_hallucinated: np.ndarray, tau_low: float, tau_high: float) -> Li
 
 def selective_curve(p_hallucinated: np.ndarray, y_true: np.ndarray, budgets: List[float]) -> List[Dict]:
     """Abstain on the least-confident b% of examples; report accuracy on the retained rest."""
+    p_hallucinated = np.asarray(p_hallucinated)
+    y_true = np.asarray(y_true)
+    if p_hallucinated.ndim != 1 or y_true.ndim != 1:
+        raise ValueError("p_hallucinated and y_true must be one-dimensional")
+    if p_hallucinated.size == 0:
+        raise ValueError("p_hallucinated and y_true must not be empty")
+    if p_hallucinated.size != y_true.size:
+        raise ValueError("p_hallucinated and y_true must have the same length")
+    if not np.isfinite(p_hallucinated).all() or np.any((p_hallucinated < 0.0) | (p_hallucinated > 1.0)):
+        raise ValueError("p_hallucinated values must be finite probabilities in [0, 1]")
+    if not np.isin(y_true, [0, 1]).all():
+        raise ValueError("y_true values must be binary labels (0 or 1)")
+
+    budgets = list(budgets)
+    if not budgets:
+        raise ValueError("budgets must contain at least one abstention budget")
+    if any(not np.isfinite(b) or b < 0.0 or b >= 1.0 for b in budgets):
+        raise ValueError("abstention budgets must be finite values in [0, 1)")
+
     y_pred = (p_hallucinated >= 0.5).astype(int)
     order = np.argsort(-confidence(p_hallucinated), kind="stable")  # most confident first
     n = len(y_true)

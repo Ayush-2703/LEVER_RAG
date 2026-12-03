@@ -1,0 +1,15 @@
+file_structure:
+  - requirements.txt
+  - configs/default.yaml
+  - src/data.py
+  - src/features.py
+  - src/models.py
+  - src/abstention.py
+  - src/experiment.py
+  - scripts/run_experiment.py
+  - scripts/verify.py
+  - tests/test_lever_rag.py
+  - README.md
+validation_approach: "unit tests for features/abstention + end-to-end run compared against paper targets"
+environment_setup: "numpy, scikit-learn, pyyaml, matplotlib; optional: sentence-transformers, transformers, torch, xgboost"
+implementation_strategy: "proxy mode first (reproduces the reported run, no downloads); full mode swaps in SBERT + NLI"

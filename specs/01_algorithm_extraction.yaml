@@ -1,0 +1,42 @@
+paper: "LEVER-RAG: Light-Weight Explainable Verification for RAG Hallucinations"
+algorithms:
+  - name: Fused-feature hallucination verifier
+    section: III, IV
+    complexity: Medium
+    input: "(q, E, A)"
+    feature_vector: "x = [s_sem, s_ent, s_con, s_ret, s_lex]"
+    classifier: "f(x) in {LogisticRegression, RandomForest, XGBoost(optional)}"
+    decision_rule:
+      hallucinated: "p(H|x) >= tau_high"
+      supported: "p(H|x) <= tau_low"
+      uncertain: "otherwise (abstain)"
+  - name: Proxy feature extraction (the run reported in the paper, Sec V-B)
+    s_sem: "TF-IDF cosine(answer, evidence)"
+    s_ent: "fraction of non-trivial answer tokens present in evidence"
+    s_con: "negation(answer) XOR negation(evidence)"
+    s_ret: "TF-IDF cosine(question, evidence)"
+    s_lex: "ROUGE-L F-score (LCS) answer vs evidence"
+  - name: Full feature extraction (proposed architecture, Sec III/IV)
+    s_sem: "Sentence-BERT cosine(answer, best evidence)"
+    s_ent: "NLI P(entailment | premise=E, hypothesis=A)"
+    s_con: "NLI P(contradiction | E, A)"
+    s_ret: "retriever/reranker similarity(q, E)"
+    s_lex: "ROUGE-L"
+  - name: Confidence-based abstention (Sec V-D)
+    confidence: "|p(Supported|x) - 0.5| * 2   (fused Logistic Regression)"
+    selective_curve: "abstain on least-confident b% for b in 0,10,...,50; accuracy on retained"
+hyperparameters:
+  dataset: HaluEval QA (RUCAIBox), 10000 items
+  subsample_items: 2500
+  seed: 42
+  pairs: "5000 (2500 Supported / 2500 Hallucinated)"
+  split: "75/25 stratified, seed 42 (train 3750 / test 1250)"
+equations: [III.1 decision rule, III.2 feature vector, V-D confidence]
+missing_info:
+  - "Tokenizer / stopword list / negation list for proxy features"
+  - "Random Forest hyperparameters (n_estimators, depth)"
+  - "Logistic Regression regularisation and feature scaling"
+  - "How the 2500 items were sampled from 10000 beyond seed=42"
+  - "tau_high / tau_low values (paper uses an abstention budget instead)"
+  - "Which NLI / SBERT checkpoint (paper suggests DeBERTa-MNLI and Sentence-BERT)"
+  - "'Semantic+X' baseline: X is unspecified; implemented as sem+ret"

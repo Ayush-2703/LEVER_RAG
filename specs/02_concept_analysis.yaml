@@ -1,0 +1,23 @@
+components:
+  - data_loader      # HaluEval -> 5000 labelled pairs
+  - features         # proxy + full extractors, ROUGE-L, timing
+  - classifiers      # LR (scaled), RF, baselines
+  - abstention       # confidence, selective curve, tau calibration, 3-way predict
+  - experiment       # baselines, ablation, importances, timing, figures
+dependencies:
+  - "data_loader -> features -> classifiers -> abstention -> experiment"
+experiments_to_reproduce:
+  - "Baselines table (Sec V-E): Lexical, Semantic, NLI-proxy, Fused-LR, Fused-RF"
+  - "Selective prediction table + Fig 3 (Sec V-F)"
+  - "Ablation table + Gini importance (Sec VI, Fig 4)"
+  - "Feature-extraction latency (~1.33 ms/example)"
+paper_reported_targets:
+  fused_rf: {accuracy: 0.9448, macro_f1: 0.9447}
+  fused_lr: {accuracy: 0.8784}
+  nli_proxy_only: {accuracy: 0.8472}
+  lexical_only: {accuracy: 0.7536}
+  semantic_only: {accuracy: 0.5672}
+success_criteria:
+  - "Ordering of methods matches paper (semantic < lexical < NLI-proxy < LR fusion < RF fusion)"
+  - "s_ent dominates ablation and Gini importance"
+  - "Accuracy-on-retained rises with abstention budget"

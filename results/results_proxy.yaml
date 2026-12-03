@@ -1,0 +1,106 @@
+mode: proxy
+n_pairs: 5000
+n_train: 3750
+n_test: 1250
+baselines:
+  Lexical only:
+    accuracy: 0.7496
+    macro_f1: 0.7483241443503353
+    precision_hallucinated: 0.7910447761194029
+    recall_hallucinated: 0.6784
+  Semantic-only:
+    accuracy: 0.5832
+    macro_f1: 0.5823915099632889
+    precision_hallucinated: 0.5912280701754385
+    recall_hallucinated: 0.5392
+  Semantic + retrieval:
+    accuracy: 0.58
+    macro_f1: 0.5798039533324668
+    precision_hallucinated: 0.5836120401337793
+    recall_hallucinated: 0.5584
+  NLI-proxy only:
+    accuracy: 0.8536
+    macro_f1: 0.8527851126008865
+    precision_hallucinated: 0.9154135338345865
+    recall_hallucinated: 0.7792
+  Fused - Logistic Regression:
+    accuracy: 0.8696
+    macro_f1: 0.8695858944103394
+    precision_hallucinated: 0.8620689655172413
+    recall_hallucinated: 0.88
+  Fused - Random Forest (LEVER-RAG):
+    accuracy: 0.9424
+    macro_f1: 0.9423750691499171
+    precision_hallucinated: 0.9616026711185309
+    recall_hallucinated: 0.9216
+abstention_curve:
+- abstention_budget: 0.0
+  retained: 1250
+  accuracy_on_retained: 0.8696
+- abstention_budget: 0.1
+  retained: 1125
+  accuracy_on_retained: 0.8977777777777778
+- abstention_budget: 0.2
+  retained: 1000
+  accuracy_on_retained: 0.932
+- abstention_budget: 0.3
+  retained: 875
+  accuracy_on_retained: 0.9497142857142857
+- abstention_budget: 0.4
+  retained: 750
+  accuracy_on_retained: 0.9693333333333334
+- abstention_budget: 0.5
+  retained: 625
+  accuracy_on_retained: 0.9728
+calibrated_thresholds:
+  tau_low: 0.26530612244897955
+  tau_high: 0.8775510204081632
+  coverage: 0.7333333333333333
+  accuracy: 0.9509090909090909
+three_way_on_test:
+  coverage: 0.7152
+  accuracy_on_committed: 0.9474272930648769
+ablation:
+  '- s_sem':
+    accuracy: 0.9384
+    macro_f1: 0.9383886043562617
+    precision_hallucinated: 0.9506578947368421
+    recall_hallucinated: 0.9248
+    delta_accuracy: -0.0040000000000000036
+    delta_macro_f1: -0.0039864647936553865
+  '- s_ent':
+    accuracy: 0.7992
+    macro_f1: 0.7991988433853379
+    precision_hallucinated: 0.8006430868167203
+    recall_hallucinated: 0.7968
+    delta_accuracy: -0.1432
+    delta_macro_f1: -0.14317622576457922
+  '- s_con':
+    accuracy: 0.94
+    macro_f1: 0.9399676882085013
+    precision_hallucinated: 0.9614093959731543
+    recall_hallucinated: 0.9168
+    delta_accuracy: -0.0024000000000000687
+    delta_macro_f1: -0.002407380941415793
+  '- s_ret':
+    accuracy: 0.9328
+    macro_f1: 0.9327612704918032
+    precision_hallucinated: 0.9546218487394958
+    recall_hallucinated: 0.9088
+    delta_accuracy: -0.009600000000000053
+    delta_macro_f1: -0.009613798658113848
+  '- s_lex':
+    accuracy: 0.9312
+    macro_f1: 0.9311294765840221
+    precision_hallucinated: 0.9606837606837607
+    recall_hallucinated: 0.8992
+    delta_accuracy: -0.011199999999999988
+    delta_macro_f1: -0.011245592565894968
+gini_importance:
+  s_sem: 0.10870222846384488
+  s_ent: 0.5629882516762652
+  s_con: 0.009517676222282029
+  s_ret: 0.07442193772915191
+  s_lex: 0.24436990590845606
+feature_correlation_ent_lex: 0.03397301784304123
+ms_per_example: 0.11787927000000309

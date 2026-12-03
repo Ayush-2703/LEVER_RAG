@@ -39,3 +39,6 @@ hyperparameters, LR scaling, how the 2,500 items were sampled, what "Semantic+X"
 - `Semantic + retrieval` is my reading of the paper's "Semantic+X" baseline.
 - Thresholds tau_low/tau_high are calibrated on a validation slice of the training set only (the paper gives no values).
 - Same limits as the paper: proxy features, gold evidence (no real retrieval), binary training labels.
+
+## License
+Source code in this repository is released under the MIT License. The HaluEval dataset and publication materials in `docs/` retain their respective terms and are not relicensed by this project license.

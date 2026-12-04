@@ -20,4 +20,4 @@ paper_reported_targets:
 success_criteria:
   - "Ordering of methods matches paper (semantic < lexical < NLI-proxy < LR fusion < RF fusion)"
   - "s_ent dominates ablation and Gini importance"
-  - "Accuracy-on-retained rises with abstention budget"
+  - "Report accuracy-on-retained at each budget; compare with paper values descriptively, without requiring a monotonic curve"

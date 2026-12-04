@@ -25,12 +25,15 @@ def run(cfg: Dict, mode: str = "proxy", out_dir: str = "results") -> Dict:
     os.makedirs(out_dir, exist_ok=True)
     pairs = build_pairs(cfg["data"]["path"], cfg["data"]["n_items"], cfg["data"]["seed"])
     y = np.array([p.label for p in pairs])
-    idx = np.arange(len(pairs))
-    tr, te = train_test_split(idx, test_size=cfg["split"]["test_size"], stratify=y,
-                              random_state=cfg["split"]["seed"])
+    groups = np.array(sorted({p.group_id for p in pairs}))
+    tr_groups, te_groups = train_test_split(groups, test_size=cfg["split"]["test_size"],
+                                            random_state=cfg["split"]["seed"])
+    tr = np.array([i for i, p in enumerate(pairs) if p.group_id in set(tr_groups)])
+    te = np.array([i for i, p in enumerate(pairs) if p.group_id in set(te_groups)])
     ext = ProxyExtractor() if mode == "proxy" else FullExtractor(**cfg.get("full_mode", {}))
-    X = ext.fit_transform(pairs)
-    Xtr, Xte, ytr, yte = X[tr], X[te], y[tr], y[te]
+    Xtr = ext.fit_transform([pairs[i] for i in tr])
+    Xte = ext.transform([pairs[i] for i in te])
+    ytr, yte = y[tr], y[te]
     res: Dict = {"mode": mode, "n_pairs": len(pairs), "n_train": len(tr), "n_test": len(te)}
 
     # ---- baselines (Sec. V-C / V-E)
@@ -45,9 +48,14 @@ def run(cfg: Dict, mode: str = "proxy", out_dir: str = "results") -> Dict:
     p_lr = lr.predict_proba(Xte)[:, 1]
     res["abstention_curve"] = selective_curve(p_lr, yte, cfg["abstention"]["budgets"])
     # thresholds calibrated on a validation slice of the TRAIN set only (never on test)
-    trn, val = train_test_split(np.arange(len(tr)), test_size=0.2, stratify=ytr, random_state=cfg["split"]["seed"])
-    lr_v = make_lr(cfg["logistic_regression"]).fit(Xtr[trn], ytr[trn])
-    th = calibrate_thresholds(lr_v.predict_proba(Xtr[val])[:, 1], ytr[val])
+    fit_groups, val_groups = train_test_split(tr_groups, test_size=0.2, random_state=cfg["split"]["seed"])
+    fit_idx = np.array([i for i in tr if pairs[i].group_id in set(fit_groups)])
+    val_idx = np.array([i for i in tr if pairs[i].group_id in set(val_groups)])
+    cal_ext = ProxyExtractor() if mode == "proxy" else FullExtractor(**cfg.get("full_mode", {}))
+    Xfit = cal_ext.fit_transform([pairs[i] for i in fit_idx])
+    Xval = cal_ext.transform([pairs[i] for i in val_idx])
+    lr_v = make_lr(cfg["logistic_regression"]).fit(Xfit, y[fit_idx])
+    th = calibrate_thresholds(lr_v.predict_proba(Xval)[:, 1], y[val_idx])
     res["calibrated_thresholds"] = th
     labels = three_way(p_lr, th["tau_low"], th["tau_high"])
     commit = np.array([l != "Uncertain" for l in labels])
@@ -66,7 +74,7 @@ def run(cfg: Dict, mode: str = "proxy", out_dir: str = "results") -> Dict:
         abl["- " + f] = m
     res["ablation"] = abl
     res["gini_importance"] = {f: float(v) for f, v in zip(FEATURE_NAMES, rf.feature_importances_)}
-    res["feature_correlation_ent_lex"] = float(np.corrcoef(X[:, 1], X[:, 4])[0, 1])
+    res["feature_correlation_ent_lex"] = float(np.corrcoef(Xtr[:, 1], Xtr[:, 4])[0, 1])
 
     # ---- timing (Sec. V-G)
     res["ms_per_example"] = time_per_example(ext, pairs, n=500)

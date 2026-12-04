@@ -80,7 +80,7 @@ class ProxyExtractor:
         self.tfidf = None
 
     def fit(self, pairs: Sequence[Pair]):
-        """Fit the TF-IDF vocabulary on all texts (unsupervised; no labels are used)."""
+        """Fit TF-IDF on the supplied training examples only."""
         corpus = [p.evidence for p in pairs] + [p.answer for p in pairs] + [p.question for p in pairs]
         self.tfidf = TfidfVectorizer(token_pattern=r"[A-Za-z0-9]+", lowercase=True).fit(corpus)
         return self

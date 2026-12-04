@@ -64,7 +64,7 @@ Retrieval-Augmented Generation reduces hallucination but does not eliminate it: 
 
 | What you'll find here | What you won't find here |
 |---|---|
-| ✅ A reproduction run that is **compared line-by-line to the paper's numbers** (`scripts/verify.py`) | ❌ Claims that quietly differ from the code |
+| ✅ A reproduction run with transparent side-by-side paper comparisons (`scripts/verify.py`) | ❌ Claims that quietly differ from the code |
 | ✅ A single command that reproduces the reported run with **zero model downloads** | ❌ A pipeline that only works on the author's machine |
 | ✅ Ablation and Gini importance for every feature | ❌ A final number with no explanation of where it came from |
 | ✅ Confidence-based abstention with **validation-calibrated** thresholds | ❌ Thresholds pulled from thin air |
@@ -125,24 +125,24 @@ Each *(question, evidence, answer)* triple is mapped to a five-dimensional featu
 | Classical classifiers (LR / RF) | Millisecond-scale inference; no GPU or LLM call needed at verification time. |
 | Abstention via confidence thresholds | A verifier that can defer is more useful in deployment than one forced to guess. |
 | `τ_low`, `τ_high` calibrated on a validation slice **of the training set only** | The test set never influences the thresholds. |
-| TF-IDF vocabulary fitted without labels | Unsupervised fit; no label leakage into features. |
+| TF-IDF vocabulary fitted on training examples only | Test vocabulary and IDF weights do not influence model training. |
 
 ---
 
 ## 📊 Results
 
-All numbers are measured outputs of the **proxy-mode** run (`--mode proxy`, seed 42, **3,750 train / 1,250 test**, balanced 2,500 Supported + 2,500 Hallucinated pairs from HaluEval QA). Raw numbers live in [`results/results_proxy.json`](results/results_proxy.json) and [`results/results_proxy.yaml`](results/results_proxy.yaml).
+All numbers are measured outputs of the **proxy-mode** run (`--mode proxy`, seed 42, **3,750 train / 1,250 test**, balanced 2,500 Supported + 2,500 Hallucinated pairs from HaluEval QA). Both answers from each sampled source row stay in the same split. Raw numbers live in [`results/results_proxy.json`](results/results_proxy.json) and [`results/results_proxy.yaml`](results/results_proxy.yaml).
 
 ### Baselines vs. fused classifiers
 
 | Method                               | Ours Acc  | Paper Acc | Ours Macro-F1 |
 |--------------------------------------|:---------:|:---------:|:-------------:|
-| Lexical only                          | 0.7496    | 0.7536    | 0.7483        |
-| Semantic-only                          | 0.5832    | 0.5672    | 0.5824        |
-| Semantic + retrieval                    | 0.5800    | —         | 0.5798        |
-| NLI-proxy only                           | 0.8536    | 0.8472    | 0.8528        |
-| Fused — Logistic Regression               | 0.8696    | 0.8784    | 0.8696        |
-| **Fused — Random Forest (LEVER-RAG)**      | **0.9424** | **0.9448** | **0.9424**    |
+| Lexical only                          | 0.7752    | 0.7536    | 0.7743        |
+| Semantic-only                          | 0.5896    | 0.5672    | 0.5880        |
+| Semantic + retrieval                    | 0.5912    | —         | 0.5907        |
+| NLI-proxy only                           | 0.8400    | 0.8472    | 0.8388        |
+| Fused — Logistic Regression               | 0.8768    | 0.8784    | 0.8768        |
+| **Fused — Random Forest (LEVER-RAG)**      | **0.9472** | **0.9448** | **0.9472**    |
 
 Fusing complementary signals clearly beats every single signal. `Semantic + retrieval` is this repo's reading of the paper's "Semantic+X" baseline (see [notes](#-known-differences--honest-notes)).
 
@@ -156,20 +156,20 @@ Each row retrains the Random Forest with one feature removed.
 
 | Removed feature | Accuracy | Δ Accuracy | Δ Macro-F1 |
 |:---------------:|:--------:|:----------:|:----------:|
-| *(none — full model)* | 0.9424 | — | — |
-| `s_sem` | 0.9384 | −0.0040 | −0.0040 |
-| **`s_ent`** | **0.7992** | **−0.1432** | **−0.1432** |
-| `s_con` | 0.9400 | −0.0024 | −0.0024 |
-| `s_ret` | 0.9328 | −0.0096 | −0.0096 |
-| `s_lex` | 0.9312 | −0.0112 | −0.0112 |
+| *(none — full model)* | 0.9472 | — | — |
+| `s_sem` | 0.9480 | +0.0008 | +0.0008 |
+| **`s_ent`** | **0.7488** | **−0.1984** | **−0.1992** |
+| `s_con` | 0.9432 | −0.0040 | −0.0040 |
+| `s_ret` | 0.9472 | 0.0000 | 0.0000 |
+| `s_lex` | 0.9280 | −0.0192 | −0.0193 |
 
 **Random Forest Gini importance**
 
 | Feature | `s_ent` | `s_lex` | `s_sem` | `s_ret` | `s_con` |
 |---|:---:|:---:|:---:|:---:|:---:|
-| Importance | **0.563** | 0.244 | 0.109 | 0.074 | 0.010 |
+| Importance | **0.575** | 0.231 | 0.102 | 0.081 | 0.011 |
 
-The entailment-style feature dominates, with lexical support second — the same story the paper tells. `s_ent` and `s_lex` are nearly uncorrelated (ρ ≈ 0.034), so they contribute genuinely different information.
+The entailment-style proxy dominates, with lexical support second. `s_ent` and `s_lex` are weakly correlated on training rows (ρ ≈ 0.030).
 
 <p align="center">
   <img src="results/fig4_ablation_proxy.png" alt="Ablation study (proxy mode)" width="560">
@@ -181,19 +181,19 @@ Abstain on the least-confident *b*% of examples and measure accuracy on what is 
 
 | Abstention budget | Retained | Accuracy on retained |
 |:-----------------:|:--------:|:--------------------:|
-| 0%  | 1,250 | 0.8696 |
-| 10% | 1,125 | 0.8978 |
+| 0%  | 1,250 | 0.8768 |
+| 10% | 1,125 | 0.9084 |
 | 20% | 1,000 | 0.9320 |
-| 30% | 875   | 0.9497 |
-| 40% | 750   | 0.9693 |
+| 30% | 875   | 0.9509 |
+| 40% | 750   | 0.9707 |
 | 50% | 625   | 0.9728 |
 
 **Calibrated three-way rule** (`τ_low = 0.265`, `τ_high = 0.878`, fitted on a validation slice of the training set):
 
 | Split | Coverage (committed) | Accuracy on committed |
 |---|:---:|:---:|
-| Validation (calibration) | 0.733 | 0.951 |
-| **Test** | **0.715** | **0.947** |
+| Validation (calibration) | 0.699 | 0.950 |
+| **Test** | **0.712** | **0.954** |
 
 <p align="center">
   <img src="results/fig3_selective_proxy.png" alt="Selective prediction curve (proxy mode)" width="620">
@@ -201,24 +201,25 @@ Abstain on the least-confident *b*% of examples and measure accuracy on what is 
 
 ### Speed
 
-Feature extraction in proxy mode runs at about **0.12 ms/example** on the build hardware (paper: ≈1.33 ms/example). These two figures are **not comparable** — see the notes below.
+Feature extraction in proxy mode runs at about **0.18 ms/example** on this machine (paper: ≈1.33 ms/example). These figures use different hardware and implementation paths, so they are **not comparable**.
 
 ---
 
 ## 🔬 Known Differences & Honest Notes
 
 > [!NOTE]
-> **Reproduction, not replication.** The paper leaves several details open: the tokenizer, stopword and negation lists, Random Forest hyperparameters, Logistic Regression scaling, how the 2,500 items were sampled, and what exactly "Semantic+X" means. Those choices are made explicit in [`configs/default.yaml`](configs/default.yaml) and [`src/features.py`](src/features.py), so numbers are close to the paper's but not identical.
+> **Reproduction, not replication.** The paper does not fully specify the tokenizer, stopword and negation lists, Random Forest hyperparameters, Logistic Regression scaling, the sample seed/procedure, or what exactly "Semantic+X" means. This repository records its choices in [`configs/default.yaml`](configs/default.yaml), [`src/data.py`](src/data.py), and [`src/features.py`](src/features.py). Results are therefore an independent reproduction, not an exact recreation.
 
 > [!WARNING]
-> **Abstention curve does not match the paper.** Here, accuracy-on-retained keeps rising up to 50% abstention (0.973), whereas the paper reports a dip after roughly 40%. `scripts/verify.py` reports this check as **FAIL**, and it is left as a FAIL on purpose.
+> **Abstention curve still differs from the paper.** The corrected run rises through 50% abstention (0.973); the paper reports a dip from 40% to 50%. `scripts/verify.py` now prints side-by-side values and deltas instead of treating that shape as a software pass/fail test. The discrepancy remains an empirical difference, not a claimed fix.
 
 > [!WARNING]
 > **Full mode is untested.** `--mode full` (Sentence-BERT + DeBERTa NLI) is implemented, but the build sandbox could not reach Hugging Face, so it has **never been run**. Treat it as untested until you run it yourself.
 
-- **Timing:** 0.12 ms/example here vs. ≈1.33 ms in the paper — different hardware and a vectorised TF-IDF path, so the two are not comparable.
+- **Evaluation hygiene:** answer pairs from the same source item are kept together; TF-IDF and calibration feature fitting use training groups only. Regenerated results supersede the earlier random-pair split results.
+- **Timing:** 0.18 ms/example here vs. ≈1.33 ms in the paper — different hardware and a vectorised TF-IDF path, so the two are not comparable.
 - **Baselines:** `Semantic + retrieval` is this repo's interpretation of the paper's "Semantic+X" baseline.
-- **Thresholds:** `τ_low` / `τ_high` are calibrated on a validation slice of the training set only, because the paper gives no values.
+- **Thresholds:** `τ_low` / `τ_high` (0.296 / 0.888 in this run) are calibrated on source-group-separated validation data from the training split because the paper gives no values.
 - **Shared limits with the paper:** proxy features instead of pretrained models, gold evidence (no real retrieval step), and binary training labels (the *Uncertain* class is produced by abstention, not learned).
 
 ---
@@ -280,7 +281,7 @@ pip install -r requirements.txt
 # The run reported in the paper — classical feature proxies, no model downloads:
 python scripts/run_experiment.py --mode proxy
 
-# Compare the results against the paper's numbers (prints PASS / FAIL per check):
+# Compare local results with paper values and print per-value deltas:
 python scripts/verify.py
 
 # Run the test suite:
@@ -347,7 +348,7 @@ Everything that affects results is in [`configs/default.yaml`](configs/default.y
 - Evidence is the **gold evidence** from HaluEval — there is no real retrieval step, so retrieval failures are not exercised.
 - Training labels are **binary**; the *Uncertain* outcome comes purely from confidence thresholding.
 - Evaluation covers **one dataset** (HaluEval QA); generalisation to other RAG benchmarks is untested.
-- The abstention-curve discrepancy with the paper is **unresolved** and worth investigating.
+- The abstention-curve discrepancy with the paper remains **unresolved**; the source paper does not give enough implementation detail to force matching values responsibly.
 - Natural next steps: run `--mode full`, add an end-to-end retrieve → generate → verify demo, and explore gradient-boosted classifiers (`xgboost` is already listed as an optional dependency).
 
 ---

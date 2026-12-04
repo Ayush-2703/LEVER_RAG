@@ -13,6 +13,7 @@ class Pair:
     evidence: str
     answer: str
     label: int  # 0 = Supported, 1 = Hallucinated
+    group_id: int = -1  # source HaluEval row; keep both answers in one split
 
 
 def load_halueval(path: str) -> List[dict]:
@@ -32,6 +33,6 @@ def build_pairs(path: str, n_items: int = 2500, seed: int = 42) -> List[Pair]:
     pairs: List[Pair] = []
     for i in idx:
         r = rows[i]
-        pairs.append(Pair(r["question"], r["knowledge"], r["right_answer"], SUPPORTED))
-        pairs.append(Pair(r["question"], r["knowledge"], r["hallucinated_answer"], HALLUCINATED))
+        pairs.append(Pair(r["question"], r["knowledge"], r["right_answer"], SUPPORTED, i))
+        pairs.append(Pair(r["question"], r["knowledge"], r["hallucinated_answer"], HALLUCINATED, i))
     return pairs

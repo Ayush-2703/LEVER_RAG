@@ -84,7 +84,7 @@ Each *(question, evidence, answer)* triple is mapped to a five-dimensional featu
                 │
                 ▼
 ┌────────────────────────────────────────────────────────────────┐
-│ Feature extraction      x = [ s_sem, s_ent, s_con, s_ret, s_lex ] │
+│ Feature extraction    x = [s_sem, s_ent, s_con, s_ret, s_lex ] │
 │                                                                │
 │  s_sem   semantic similarity       answer ↔ evidence           │
 │  s_ent   entailment-style support  is A supported by E?        │
@@ -207,10 +207,6 @@ Feature extraction in proxy mode runs at about **0.18 ms/example** on this machi
 
 ## 🔬 Known Differences & Honest Notes
 
-> [!NOTE]
-> **Reproduction, not replication.** The paper does not fully specify the tokenizer, stopword and negation lists, Random Forest hyperparameters, Logistic Regression scaling, the sample seed/procedure, or what exactly "Semantic+X" means. This repository records its choices in [`configs/default.yaml`](configs/default.yaml), [`src/data.py`](src/data.py), and [`src/features.py`](src/features.py). Results are therefore an independent reproduction, not an exact recreation.
-
-> [!WARNING]
 > **Abstention curve still differs from the paper.** The corrected run rises through 50% abstention (0.973); the paper reports a dip from 40% to 50%. `scripts/verify.py` now prints side-by-side values and deltas instead of treating that shape as a software pass/fail test. The discrepancy remains an empirical difference, not a claimed fix.
 
 > [!WARNING]

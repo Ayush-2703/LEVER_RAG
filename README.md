@@ -1,6 +1,6 @@
 <div align="center">
 
-![LEVER-RAG](https://capsule-render.vercel.app/api?type=waving&color=0:020617,50:1E3A8A,100:5B21B6&height=250&section=header&text=LEVER-RAG&fontSize=60&fontColor=ffffff&fontAlignY=36&animation=fadeIn&desc=Light-Weight%20Explainable%20Verification%20for%20RAG%20Hallucinations&descSize=22&descAlignY=58)
+![LEVER-RAG](https://capsule-render.vercel.app/api?type=waving&color=0:F0F9FF,100:BAE6FD&height=250&section=header&text=LEVER-RAG&fontSize=60&fontColor=0C4A6E&fontAlignY=36&animation=fadeIn&desc=Light-Weight%20Explainable%20Verification%20for%20RAG%20Hallucinations&descSize=22&descAlignY=58)
 
 <p>
   <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
@@ -394,6 +394,6 @@ Building practical ML systems with careful evaluation and clear, reproducible en
 **If this repository helped you, please consider giving it a ⭐**  
 *It takes 2 seconds and helps others discover it.*
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:020617,50:1E3A8A,100:5B21B6&height=100&section=footer" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:F0F9FF,100:BAE6FD&height=100&section=footer" width="100%"/>
 
 </div>
